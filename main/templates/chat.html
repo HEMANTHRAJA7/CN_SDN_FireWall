@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Let'sConnect — Chat</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 380px;
+      background: linear-gradient(180deg, #1a1f35 0%, #131823 100%);
+      border-right: 1px solid rgba(148, 163, 184, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 24px;
+      gap: 24px;
+      /* hide scrollbars */
+      scrollbar-width: none;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .user-info {
+      font-size: 13px;
+      color: #94a3b8;
+      padding: 12px 14px;
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+
+    .user-info strong {
+      color: #cbd5e1;
+      display: block;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .section-content {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      background: rgba(148, 163, 184, 0.05);
+      color: #e2e8f0;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: #0ea5e9;
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .input::placeholder {
+      color: #64748b;
+    }
+
+    #roomSearch {
+      width: 100%;
+    }
+
+    .list {
+      background: rgba(148, 163, 184, 0.05);
+      border-radius: 10px;
+      padding: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      /* hide scrollbars */
+      scrollbar-width: none;
+    }
+
+    .list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .list-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .list-item:hover {
+      background: rgba(14, 165, 233, 0.15);
+      color: #e2e8f0;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      transition: all 0.2s;
+    }
+
+    .del-btn:hover {
+      transform: scale(1.15);
+      color: #fb7185;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 12px rgba(14, 165, 233, 0.25);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    /* MAIN CHAT AREA */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #0f172a;
+    }
+
+    .header {
+      padding: 16px 24px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .header-title strong {
+      color: #0ea5e9;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      /* hide scrollbars in chat area */
+      scrollbar-width: none;
+    }
+
+    .chat-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .msg {
+      background: rgba(14, 165, 233, 0.12);
+      border-left: 3px solid #0ea5e9;
+      border-radius: 8px;
+      padding: 12px 14px;
+      max-width: 65%;
+      word-wrap: break-word;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    .msg.admin {
+      background: rgba(124, 58, 237, 0.12);
+      border-left-color: #7c3aed;
+      align-self: flex-end;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .meta strong {
+      color: #cbd5e1;
+    }
+
+    .text {
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .sys {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 16px 0;
+      padding: 12px;
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: 8px;
+    }
+
+    .file {
+      background: rgba(34, 197, 94, 0.12);
+      border-left-color: #22c55e;
+    }
+
+    .text a {
+      color: #0ea5e9;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .text a:hover {
+      text-decoration: underline;
+    }
+
+    .composer {
+      display: flex;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(148, 163, 184, 0.05);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .composer .input {
+      flex: 1;
+    }
+
+    #appeals-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .appeals-table {
+      width: 100%;
+      font-size: 12px;
+      border-collapse: collapse;
+    }
+
+    .appeals-table th {
+      background: rgba(14, 165, 233, 0.15);
+      color: #0ea5e9;
+      font-weight: 600;
+      padding: 8px 10px;
+      text-align: left;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .appeals-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      color: #cbd5e1;
+    }
+
+    .appeals-table tr:hover {
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .btn-unban, .btn-chat {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 4px;
+    }
+
+    .btn-unban {
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      color: white;
+    }
+
+    .btn-chat {
+      background: #22c55e;
+      color: white;
+    }
+
+    .btn-unban:hover, .btn-chat:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+
+    .modal.hidden {
+      display: none;
+    }
+
+    .modal-content {
+      background: #1a1f35;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #f87171;
+      margin-bottom: 12px;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
+
+    #bell-notif {
+      position: fixed;
+      bottom: 25px;
+      right: 25px;
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4);
+      z-index: 9999;
+      font-size: 24px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4); }
+      50% { box-shadow: 0 10px 40px rgba(14, 165, 233, 0.6); }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 320px;
+        padding: 16px;
+        gap: 16px;
+      }
+      .msg {
+        max-width: 85%;
+      }
+      .composer {
+        padding: 12px 16px;
+      }
+      .chat-area {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        max-height: 30vh;
+        border-right: none;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      }
+      .main {
+        flex: 1;
+      }
+      .msg {
+        max-width: 90%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">Let'sConnect</div>
+      <div class="user-info">
+        You: <strong id="me-name">Guest</strong> (<span id="me-role">guest</span>)
+      </div>
+
+      <div class="section">
+        <div class="section-title">📍 Rooms</div>
+        <div class="section-content">
+          <input id="roomSearch" type="text" placeholder="🔍 Search rooms..." class="input">
+          <div id="rooms" class="list"></div>
+          <div class="input-group">
+            <input id="newRoom" type="text" placeholder="room name" class="input">
+            <button id="createRoom" class="btn btn-primary">Create</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">👥 Online</div>
+        <div id="onlineList" class="list"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">⚙️ Commands</div>
+        <div id="commands" style="font-size: 12px; color: #94a3b8; line-height: 1.6;"></div>
+      </div>
+
+      <button onclick="logout()" class="btn btn-danger">Logout</button>
+
+      <div id="appeals-section" style="display:none;">
+        <div class="section-title">🔔 Pending Appeals</div>
+        <table id="appeals-table" class="appeals-table">
+          <tr><th>User</th><th>Reason</th><th>Time</th><th>Action</th></tr>
+        </table>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div class="header-title">Room: <strong id="currentRoom">general</strong></div>
+      </header>
+      <div id="chat" class="chat-area"></div>
+      <div class="composer">
+        <input id="msgInput" class="input" type="text" placeholder="Type message or /help">
+        <input type="file" id="fileInput" style="display:none">
+        <button id="fileBtn" class="btn btn-primary">📎 File</button>
+        <button id="sendBtn" class="btn btn-primary">Send</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="bell-notif" onclick="scrollToAppeals()">🔔</div>
+
+  <div id="confirmModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-title">Delete Room</div>
+      <div class="modal-body">Are you sure you want to delete the room <strong id="roomToDelete"></strong>?</div>
+      <div class="modal-actions">
+        <button id="cancelDelete" class="btn btn-primary" style="background: transparent; border: 1px solid rgba(148, 163, 184, 0.25); color: #cbd5e1;">Cancel</button>
+        <button id="confirmDelete" class="btn" style="background: #dc2626; color: white;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let myName=null,myRole=null,currentRoom=null;
+
+    async function getIdentity(){
+      try{
+        const res=await fetch('/whoami');
+        if(res.ok){
+          const d=await res.json();
+          myName=d.username; myRole=d.role;
+          setIdentity(myName,myRole);
+          const createBtn=document.getElementById('createRoom');
+          if(myRole!=='admin'){
+            createBtn.disabled=true; createBtn.style.opacity='0.5';
+          } else {
+            createBtn.disabled=false; createBtn.style.opacity='1';
+            document.getElementById('appeals-section').style.display='block';
+            loadAppeals();
+          }
+        }
+      }catch(e){console.warn('whoami failed',e);}
+    }
+
+    async function loadAppeals(){
+      try{
+        const res=await fetch('/appeals');
+        const text=await res.text();
+        const parser=new DOMParser(); const doc=parser.parseFromString(text,'text/html');
+        const rows=doc.querySelectorAll('table tr');
+        const table=document.getElementById('appeals-table');
+        table.innerHTML='<tr><th>User</th><th>Reason</th><th>Time</th><th>Action</th></tr>';
+        rows.forEach(r=>table.appendChild(r.cloneNode(true)));
+      }catch(e){console.warn("Failed to load appeals:",e);}
+    }
+
+    async function unbanUser(username){
+      const res=await fetch('/unban_user',{method:'POST',headers:{'Content-Type':'application/json'},
+                  body:JSON.stringify({username})});
+      const data=await res.json();
+      if(data.status==='success'){ appendSys(`✅ ${username} unbanned.`); loadAppeals(); }
+      else appendSys(`❌ Error unbanning ${username}: ${data.message}`);
+    }
+
+    function openAppealChat(username){
+      window.open(`/appeal_chat/${username}`,'_blank','width=500,height=600');
+    }
+
+    function setIdentity(name,role){
+      document.getElementById('me-name').innerText=name||'Guest';
+      document.getElementById('me-role').innerText=role||'guest';
+      document.getElementById('commands').innerText=
+        role==='admin'
+          ?"Admin:\n/who /help /create /delete /lock /unlock /mute /unmute /ban /unban /kick /approve /deny"
+          :"Student:\n/who /help /leave /request";
+    }
+
+    async function initRooms(){
+  const res = await fetch('/rooms');
+  const rooms = await res.json();
+  const div = document.getElementById('rooms');
+  div.innerHTML = '';
+
+  // ✅ Always ensure 'general' room is present
+  if (!rooms['general']) {
+    rooms['general'] = { locked: false, members: [] };
+  }
+
+  for (const r in rooms) addRoomBtn(r);
+}
+
+
+    function addRoomBtn(name) {
+  const d = document.createElement('div');
+  d.className = 'list-item room-item';
+  const label = document.createElement('span');
+  label.innerText = name;
+  d.appendChild(label);
+  d.onclick = () => joinRoom(name);
+
+  // ✅ Only admin can delete, and never show delete icon for 'general'
+  if (myRole === 'admin' && name !== 'general') {
+    const del = document.createElement('button');
+    del.innerText = '🗑';
+    del.className = 'del-btn';
+    del.onclick = e => {
+      e.stopPropagation();
+      socket.emit('delete_room', { room: name });
+    };
+    d.appendChild(del);
+  }
+
+  document.getElementById('rooms').appendChild(d);
+}
+
+
+    document.getElementById('createRoom').onclick=()=>{
+      if(myRole!=='admin') return appendSys("❌ Only admins can create rooms!");
+      const r=document.getElementById('newRoom').value.trim();
+      if(!r) return appendSys("⚠️ Enter room name.");
+      socket.emit('create_room',{room:r});
+      document.getElementById('newRoom').value='';
+    };
+
+    function joinRoom(room){
+      currentRoom=room;
+      document.getElementById('currentRoom').innerText=room;
+      const c=document.getElementById('chat');
+      c.innerHTML='';
+      socket.emit('join_room',{room});
+      appendSys(`🟢 Joined room: ${room}`);
+    }
+
+    function appendSys(msg){
+      const c=document.getElementById('chat');
+      const el=document.createElement('div');
+      el.className='sys';
+      if((msg.includes("banned")||msg.includes("kicked")) && myRole==='student'){
+        el.innerHTML=`${msg}<br><button class="btn btn-primary" style="margin-top:8px;" onclick="goToAppeal()">📝 Appeal</button>`;
+      } else el.innerHTML=msg;
+      c.appendChild(el); c.scrollTop=c.scrollHeight;
+    }
+
+    function appendMsg(d){
+      const c=document.getElementById('chat');
+      const el=document.createElement('div');
+      el.className=(d.role==='admin')?'msg admin':'msg';
+      el.innerHTML=`<div class="meta"><strong>${d.user}</strong> <span class="msg-time">${d.time||getCurrentTime()}</span></div>
+                    <div class="text">${escapeHtml(d.msg)}</div>`;
+      c.appendChild(el); c.scrollTop=c.scrollHeight;
+    }
+
+    document.getElementById('sendBtn').onclick = () => {
+  const msg = document.getElementById('msgInput').value.trim();
+  if (!msg) return;
+  if (!currentRoom) return appendSys("❌ Please join a room first!");
+
+  // ✅ If student sends /request <room> command, it must be from 'general'
+  if (msg.startsWith("/request")) {
+    if (currentRoom !== "general" && myRole === "student") {
+      appendSys("⚠️ You can only request to join other rooms from the general room.");
+      document.getElementById('msgInput').value = '';
+      return;
+    }
+  }
+
+  socket.emit('chat_message', { room: currentRoom, msg });
+  document.getElementById('msgInput').value = '';
+};
+
+
+    document.getElementById('msgInput').onkeypress=(e)=>{
+      if(e.key==='Enter') document.getElementById('sendBtn').click();
+    };
+
+    document.getElementById('fileBtn').onclick=()=>document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange=()=>{
+      if(!currentRoom) return appendSys("❌ Join a room first!");
+      const f=document.getElementById('fileInput').files[0]; if(!f) return;
+      const reader=new FileReader();
+      reader.onload=()=>socket.emit('file_upload',{room:currentRoom,filename:f.name,data:reader.result});
+      reader.readAsDataURL(f); document.getElementById('fileInput').value='';
+    };
+
+    function goToAppeal(){ window.location='/appeal'; }
+    function scrollToAppeals(){
+      document.getElementById('appeals-section').scrollIntoView({behavior:'smooth'});
+      document.getElementById('bell-notif').style.display='none';
+    }
+
+    socket.on('connect',()=>{console.log('✅ Connected');getIdentity();});
+    socket.on('system_message',d=>appendSys(d.msg));
+    socket.on('message',d=>{
+      console.log("[v0] Received message:", d, "Current room:", currentRoom);
+      if(d.room !== currentRoom) return;
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const updatedD = {...d, time: timeStr};
+      appendMsg(updatedD);
+    });
+    socket.on('file_shared',d=>{
+      if(d.room !== currentRoom) return;
+      const c=document.getElementById('chat');
+      const el=document.createElement('div');
+      el.className='msg file';
+      el.innerHTML=`<div class="meta"><strong>${d.user}</strong> sent file</div>
+                    <div class="text"><a href="${d.url}" target="_blank">${escapeHtml(d.name)}</a></div>`;
+      c.appendChild(el); c.scrollTop=c.scrollHeight;
+    });
+    socket.on('new_room',d=>{addRoomBtn(d.room);appendSys(`🆕 Room '${d.room}' created.`);});
+    socket.on('online_users',d=>{
+      const ul=document.getElementById('onlineList'); ul.innerHTML='';
+      (d.users||[]).forEach(u=>{const li=document.createElement('div'); li.className='list-item'; li.innerText=u; ul.appendChild(li);});
+    });
+    socket.on('room_deleted',d=>{
+      const room=d.room; document.querySelectorAll('.room-item').forEach(i=>{if(i.innerText.includes(room)) i.remove();});
+    });
+    socket.on('force_leave_room',d=>{
+      const {room,msg}=d;
+      if(currentRoom===room){
+        currentRoom=null;
+        document.getElementById('currentRoom').innerText='—';
+        const c=document.getElementById('chat'); c.innerHTML='';
+        appendSys(msg||`🚫 The room '${room}' was deleted.`);
+      }
+    });
+    socket.on('rooms_list',data=>{const div=document.getElementById('rooms'); div.innerHTML=''; for(const rn in data) addRoomBtn(rn);});
+    socket.on('room_request', d => {
+  if (myRole === 'admin') {
+    appendSys(`📨 ${d.user} requested to join locked room <b>${d.room}</b>.`);
+  }
+});
+
+    socket.on('new_appeal',d=>{
+      if(myRole==='admin'){
+        appendSys(`🔔 New appeal from <b>${escapeHtml(d.user)}</b>. Reason: "${escapeHtml(d.reason)}"`);
+        loadAppeals();
+        const bell=document.getElementById('bell-notif');
+        bell.style.display='flex';
+      }
+    });
+    socket.on('new_appeal_message', d => {
+      if (myRole === 'admin') {
+        appendSys(`💬 New message from <b>${escapeHtml(d.from)}</b>: "${escapeHtml(d.msg)}"`);
+        const bell = document.getElementById('bell-notif');
+        bell.style.display = 'flex';
+      }
+    });
+
+    function escapeHtml(s){return s?s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m])):'';}
+    function logout(){window.location='/logout';}
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // Update all message timestamps every second for real-time display
+    setInterval(() => {
+      document.querySelectorAll('.msg-time').forEach(el => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        el.textContent = timeStr;
+      });
+    }, 1000);
+
+    (async()=>{await getIdentity();await initRooms();})();
+  </script>
+</body>
+</html>

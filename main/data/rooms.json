@@ -1,0 +1,32 @@
+{
+  "A": {
+    "locked": false,
+    "members": [
+      "HEMANTHRAJA7",
+      "Sarvesh",
+      "PRANAVJEEVA4321",
+      "Sarvesh1",
+      "Mukesh",
+      "Pranav",
+      "Hemanth"
+    ]
+  },
+  "B": {
+    "locked": false,
+    "members": [
+      "HEMANTHRAJA7",
+      "PRANAVJEEVA4321",
+      "Hemanth"
+    ]
+  },
+  "general": {
+    "locked": false,
+    "members": [
+      "PRANAVJEEVA4321",
+      "Pranav",
+      "Hemanth",
+      "SarveshVim"
+    ],
+    "created_by": "system"
+  }
+}

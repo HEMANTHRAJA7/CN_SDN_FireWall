@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Submit Appeal — Let'sConnect</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1a1f35 50%, #0f172a 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #e2e8f0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 16px;
+      padding: 40px 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 14px;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+      background: rgba(148, 163, 184, 0.05);
+      color: #e2e8f0;
+      padding: 12px 14px;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    textarea:focus {
+      background: rgba(148, 163, 184, 0.1);
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+    }
+
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+      color: white;
+      box-shadow: 0 10px 20px rgba(14, 165, 233, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(148, 163, 184, 0.1);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .message {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 20px;
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.2);
+    }
+
+    .message.success {
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.1);
+      border-color: rgba(74, 222, 128, 0.2);
+    }
+
+    .divider {
+      margin: 24px 0;
+      border: none;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 32px 24px;
+      }
+      .title {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1 class="title">Appeal Submission</h1>
+      <p class="subtitle">If you were banned or kicked, please explain why you should be unbanned. An admin will review your appeal.</p>
+
+      <form onsubmit="return false;">
+        <div class="form-group">
+          <label for="reason">Reason for Appeal:</label>
+          <textarea id="reason" placeholder="Explain why you believe you should be unbanned..."></textarea>
+        </div>
+
+        <div class="button-group">
+          <button type="button" class="btn-primary" onclick="submitAppeal()">Submit Appeal</button>
+          <button type="button" class="btn-secondary" onclick="openChat()">💬 Chat with Admin</button>
+        </div>
+
+        <p id="msg" class="message"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    async function submitAppeal() {
+      const reason = document.getElementById('reason').value.trim();
+      if (!reason) {
+        const msg = document.getElementById('msg');
+        msg.innerText = "⚠️ Please enter a reason.";
+        msg.classList.remove('success');
+        return;
+      }
+
+      try {
+        const resWho = await fetch('/whoami');
+        const user = await resWho.json();
+        if (!user.username) {
+          const msg = document.getElementById('msg');
+          msg.innerText = "❌ Please log in first.";
+          msg.classList.remove('success');
+          return;
+        }
+
+        const res = await fetch('/submit_appeal', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username: user.username, reason})
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+          const msg = document.getElementById('msg');
+          msg.innerText = "✅ Appeal submitted successfully! An admin will review it.";
+          msg.classList.add('success');
+          document.getElementById('reason').value = '';
+        } else {
+          const msg = document.getElementById('msg');
+          msg.innerText = "❌ " + data.message;
+          msg.classList.remove('success');
+        }
+      } catch (err) {
+        const msg = document.getElementById('msg');
+        msg.innerText = "⚠️ Failed to submit appeal.";
+        msg.classList.remove('success');
+      }
+    }
+
+    async function openChat() {
+      const resWho = await fetch('/whoami');
+      const user = await resWho.json();
+      if (!user.username) {
+        alert("Please log in first.");
+        return;
+      }
+      window.location = `/appeal_chat/${user.username}`;
+    }
+  </script>
+</body>
+</html>

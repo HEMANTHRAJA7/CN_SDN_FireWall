@@ -1,0 +1,60 @@
+{
+  "HEMANTHRAJA7": {
+    "password": "$2b$12$JIdyiN1u3bQGdK/tHSisY.gjZ3H1m.ecGC0Y8Q3TphuOsrfttfCSC",
+    "role": "admin",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": []
+  },
+  "Sarvesh": {
+    "password": "$2b$12$yqC/sVBUxyR5NsdubCYeXO0RH5GS4N0iQUrSfoYL/9hsLzSDv3HgK",
+    "role": "student",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": [
+      "A"
+    ]
+  },
+  "Sarvesh1": {
+    "password": "$2b$12$/DpIBGwkYPlAc2vEPxHjGeWfHljlGRgoCxtPEhG/w.3CVlZYRruGC",
+    "role": "student",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": [
+      "A"
+    ]
+  },
+  "Hemanth": {
+    "password": "$2b$12$B73QOQoE5tjvMRD.HGT3Serfmr1xeQ5zOOv.gh7l0VKm4drteXD1q",
+    "email": "hemanthraja72@gmail.com",
+    "role": "admin",
+    "identity": "ADM0117",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": [],
+    "ip": "10.0.0.1"
+  },
+  "SarveshVim": {
+    "password": "$2b$12$rTm0hvUHl5lm4KhivpHePOY.Fp/UftpPBJc4MP1fhXp/iZrltIIXG",
+    "email": "hemanthraja@gmail.com",
+    "role": "student",
+    "identity": "REG095",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": [],
+    "ip": "10.0.0.2"
+  },
+  "Abhijit": {
+    "password": "$2b$12$mgAwjkzscP8vYLUEx/3L4O2KX7hDj.AWBme3J0EpASe7i6200NpMS",
+    "email": "abhijit@gmail.com",
+    "role": "student",
+    "identity": "REG0033",
+    "banned": false,
+    "muted": false,
+    "approved_rooms": [],
+    "ip": "10.0.0.3"
+  },
+  "10.0.0.1": {
+    "banned": false
+  }
+}
